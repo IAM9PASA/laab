@@ -1,6 +1,6 @@
 [package]
 name = "laab"
-version = "0.5.3"
+version = "0.5.4"
 description = "LAAB, a LINE client for the desktop"
 license = "GPL-3.0-or-later"
 edition = "2024"
@@ -17,7 +17,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-dialog = "2"
 tauri-plugin-clipboard-manager = "2"
-line-rs = { git = "https://github.com/softnetics/line-rs", rev = "addf69c2e886a2364a396ce360093a62119dcb32" }
+line-rs = { git = "https://github.com/softnetics/line-rs", rev = "884203cb747193d83b476460a7a3a5e611f197bb" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["full"] }
@@ -52,6 +52,7 @@ strip = "debuginfo"
 [target.'cfg(target_os = "macos")'.dependencies]
 mac-notification-sys = "0.6.15"
 objc2-app-kit = "0.3"
+objc2-web-kit = "0.3"
 security-framework = "3"
 objc2-foundation = { version = "0.3", features = ["block2", "NSNotification", "NSOperation", "NSProcessInfo"] }
 objc2 = "0.6"

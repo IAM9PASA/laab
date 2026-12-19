@@ -51,6 +51,8 @@ export type ReactionName = "NICE" | "LOVE" | "FUN" | "AMAZING" | "SAD" | "OMG" |
 
 export interface Message {
   id: string;
+  /** A Letter Sealing text or location LAAB could not decrypt. */
+  undecrypted?: boolean;
   chatId: string;
   text: string;
   fileName: string | null;
@@ -93,7 +95,7 @@ export type SearchKind = "chat" | "message" | "file";
 export type AnalyticsStatus = "unavailable" | "unasked" | "on" | "off";
 
 export type McpAccess = "off" | "ask" | "on";
-export type McpGroup = "read" | "send" | "manage" | "account";
+export type McpGroup = "read" | "send" | "manage" | "account" | "liff";
 export type McpLevels = Record<McpGroup, McpAccess>;
 /** A rule's levels; null (or missing) follows the next rule down. */
 export type McpOverrides = Partial<Record<McpGroup, McpAccess | null>>;
@@ -176,6 +178,18 @@ export interface Session {
   syncTotal: number;
   /** LINE Premium; null until LINE says. Editing needs it. */
   premium: boolean | null;
+  /** This Mac's Letter Sealing key against the account's; null until LINE says. */
+  letterSealing: LetterSealing | null;
+}
+
+export interface LetterSealing {
+  /** current: LAAB holds the newest key. stale: a newer key exists that
+   *  LAAB lacks, so messages sealed to it don't open. off: no key. */
+  state: "current" | "stale" | "off";
+  heldKeyId: number | null;
+  newestKeyId: number | null;
+  /** LAAB signed out once for this key and the sign-in after still lacks it. */
+  reloginTried: boolean;
 }
 
 export interface Person {
