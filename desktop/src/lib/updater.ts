@@ -2,7 +2,10 @@ import { getVersion } from "@tauri-apps/api/app";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { createStore, useStore } from "@tanstack/react-store";
+import { openUrl as openExternal } from "@tauri-apps/plugin-opener";
+import { api } from "./api";
 import { isWindows } from "./platform";
+import { notice } from "./ui";
 
 const CHECK_EVERY_MS = 30 * 60 * 1000;
 
@@ -23,6 +26,21 @@ async function checkOnce() {
   ready.setState(() => update);
 }
 
+/** "v0.5.4-windows.1" -> [0, 5, 4]. */
+const nums = (v: string) => (v.match(/\d+/g) ?? []).slice(0, 3).map(Number);
+const isNewer = (a: string, b: string) => {
+  const [x, y] = [nums(a), nums(b)];
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+};
+
+/** Windows builds can't self-update: look at the fork's latest release and
+ *  return its page when it is a newer version than this app, else null. */
+async function newerWindowsRelease(): Promise<{ tag: string; url: string } | null> {
+  const [tag, url] = await api.latestWindowsRelease();
+  return isNewer(tag, await getVersion()) ? { tag, url } : null;
+}
+
 /** One check at a time: a click during a background check waits for it. */
 function checkShared() {
   lastCheck = Date.now();
@@ -37,9 +55,14 @@ function checkShared() {
  *  and downloads a newer version in the background. Failures (offline,
  *  GitHub down) wait for the next check. Dev builds don't check. */
 export function startUpdateChecks() {
-  // Releases are macOS builds; a Windows build is updated by hand.
-  if (import.meta.env.DEV || started || isWindows) return;
+  if (import.meta.env.DEV || started) return;
   started = true;
+  if (isWindows) {
+    newerWindowsRelease()
+      .then((r) => r && notice(`มี LAAB เวอร์ชันใหม่ ${r.tag} — เมนู "ตรวจหาอัปเดต" เพื่อเปิดหน้าดาวน์โหลด`))
+      .catch(() => {});
+    return;
+  }
   const run = () => checkShared().catch(() => {});
   run();
   setInterval(run, CHECK_EVERY_MS);
@@ -53,6 +76,17 @@ export function startUpdateChecks() {
 export async function checkNow(say: (line: string) => void) {
   if (import.meta.env.DEV) return say("รุ่นพัฒนาไม่ตรวจหาอัปเดต");
   say("กำลังตรวจหาอัปเดต…");
+  if (isWindows) {
+    try {
+      const r = await newerWindowsRelease();
+      if (!r) return say(`LAAB ${await getVersion()} เป็นเวอร์ชันล่าสุดแล้ว`);
+      say(`มีเวอร์ชันใหม่ ${r.tag} — กำลังเปิดหน้าดาวน์โหลด`);
+      await openExternal(r.url);
+    } catch (e) {
+      say(`ตรวจหาอัปเดตไม่ได้: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    return;
+  }
   onFound = (v) => say(`กำลังดาวน์โหลด LAAB ${v}…`);
   try {
     await checkShared();

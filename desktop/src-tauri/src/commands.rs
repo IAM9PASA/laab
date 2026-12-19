@@ -2560,3 +2560,25 @@ impl<'a, R: tauri::Runtime, M: tauri::Manager<R>> OverlayTitle for WebviewWindow
         self
     }
 }
+
+/// Latest release of the Windows fork: its tag and page. The macOS updater
+/// can't serve Windows builds, so the app only tells the user a newer one exists.
+#[tauri::command]
+pub async fn latest_windows_release() -> R<(String, String)> {
+    let client = reqwest::Client::builder()
+        .user_agent("LAAB-update-check")
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let v: serde_json::Value = client
+        .get("https://api.github.com/repos/IAM9PASA/laab/releases/latest")
+        .send()
+        .await
+        .and_then(|r| r.error_for_status())
+        .map_err(|e| e.to_string())?
+        .json()
+        .await
+        .map_err(|e| e.to_string())?;
+    let field = |k: &str| v[k].as_str().map(str::to_owned).ok_or_else(|| format!("no {k} in release"));
+    Ok((field("tag_name")?, field("html_url")?))
+}

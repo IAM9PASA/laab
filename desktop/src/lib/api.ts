@@ -76,14 +76,11 @@ export const api = {
   reads: (chatId: string) => invoke<Record<string, string>>("reads", { chatId }),
   members: (chatId: string, force = false) => invoke<ChatMember[]>("members", { chatId, force }),
   setFocus: (chatId: string | null, active: boolean) => invoke<void>("set_focus", { chatId, active }),
-  openChat: (chatId: string) =>
-    invoke<{ unreadFrom: string | null; fromAnchor: boolean }>("open_chat", { chatId }),
+  openChat: (chatId: string) => invoke<{ unreadFrom: string | null; fromAnchor: boolean }>("open_chat", { chatId }),
   /** `keepUnreadFrom`: ack LINE unread but leave a Discord-style divider. */
-  markRead: (chatId: string, keepUnreadFrom = false) =>
-    invoke<void>("mark_read", { chatId, keepUnreadFrom }),
+  markRead: (chatId: string, keepUnreadFrom = false) => invoke<void>("mark_read", { chatId, keepUnreadFrom }),
   /** Chat-list mark when `messageId` is omitted; Discord-style from a message when set. */
-  markUnread: (chatId: string, messageId?: string) =>
-    invoke<void>("mark_unread", { chatId, messageId: messageId ?? null }),
+  markUnread: (chatId: string, messageId?: string) => invoke<void>("mark_unread", { chatId, messageId: messageId ?? null }),
   refresh: (full = true) => invoke<void>("refresh", { full }),
   reloadChat: (chatId: string) => invoke<void>("reload_chat", { chatId }),
   /** A reqSeq for one message, sent again with each retry of it. */
@@ -172,7 +169,8 @@ export const api = {
   removeAnnouncement: (chatId: string, seq: number) => invoke<void>("remove_announcement", { chatId, seq }),
   announce: (chatId: string, messageId: string, text: string) => invoke<void>("announce", { chatId, messageId, text }),
   setBlocked: (mid: string, blocked: boolean) => invoke<void>("set_blocked", { mid, blocked }),
-  findContact: (query: string) => invoke<{ mid: string; name: string; picture: string | null; via: FoundVia | null }>("find_contact", { query }),
+  findContact: (query: string) =>
+    invoke<{ mid: string; name: string; picture: string | null; via: FoundVia | null }>("find_contact", { query }),
   addFriend: (mid: string, via: FoundVia) => invoke<void>("add_friend", { mid, via }),
   contactProfile: (mid: string) => invoke<ContactProfile>("contact_profile", { mid }),
   joinGroupLink: (url: string) => invoke<string>("join_group_link", { url }),
@@ -232,6 +230,7 @@ export const api = {
     invoke<void>("open_aux_window", { kind, chatId, title, tab: tab ?? null, post: post ?? null }),
   /** The one photo/video viewer window; see `lib/viewer.ts`. */
   openViewer: (payload: ViewerPayload) => invoke<void>("open_viewer", { payload }),
+  latestWindowsRelease: () => invoke<[string, string]>("latest_windows_release"),
   viewerPayload: () => invoke<ViewerPayload | null>("viewer_payload"),
   showMessage: (chatId: string, messageId: string) => invoke<void>("show_message", { chatId, messageId }),
   quit: () => invoke<void>("quit"),
@@ -257,8 +256,7 @@ export const q = {
   chats: queryOptions({ queryKey: ["chats"], queryFn: api.chats }),
   people: queryOptions({ queryKey: ["people"], queryFn: api.people }),
   friends: queryOptions({ queryKey: ["friends"], queryFn: api.friends }),
-  messages: (chatId: string) =>
-    queryOptions({ queryKey: ["messages", chatId], queryFn: () => api.messages(chatId, messageLimit(chatId)) }),
+  messages: (chatId: string) => queryOptions({ queryKey: ["messages", chatId], queryFn: () => api.messages(chatId, messageLimit(chatId)) }),
   reads: (chatId: string) => queryOptions({ queryKey: ["reads", chatId], queryFn: () => api.reads(chatId) }),
   members: (chatId: string) => queryOptions({ queryKey: ["members", chatId], queryFn: () => api.members(chatId), staleTime: 5 * 60_000 }),
   stickers: queryOptions({ queryKey: ["stickers"], queryFn: api.stickers, staleTime: 10 * 60_000 }),

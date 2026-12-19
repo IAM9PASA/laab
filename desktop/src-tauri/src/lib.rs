@@ -292,6 +292,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            commands::latest_windows_release,
             capture::capture_done,
             capture::capture_failed,
             capture::capture_image,
