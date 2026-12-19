@@ -53,7 +53,9 @@ function Tabs<T extends string>({
         >
           <span className="relative pb-2">
             {label}
-            {value === id && <span className={`absolute inset-x-0 bottom-0 h-[2px] rounded-full ${light ? "bg-black/80" : "bg-primary"}`} />}
+            {value === id && (
+              <span className={`absolute inset-x-0 bottom-0 h-[2px] rounded-full ${light ? "bg-black/80" : "bg-primary"}`} />
+            )}
           </span>
         </button>
       ))}
@@ -168,7 +170,13 @@ function NoteMediaGrid({ media, chatId }: { media: NotePost["media"]; chatId?: s
         <div
           key={m.objectId}
           className={`relative aspect-square overflow-hidden bg-field ${chatId ? "cursor-pointer" : ""}`}
-          onClick={() => chatId && openViewer(media.map((x) => ({ src: mediaUrl.note(x.obs), chatId })), i)}
+          onClick={() =>
+            chatId &&
+            openViewer(
+              media.map((x) => ({ src: mediaUrl.note(x.obs), chatId })),
+              i,
+            )
+          }
         >
           <img src={mediaUrl.note(m.obs)} className="h-full w-full object-cover" alt="" />
           {m.video && <PlayIcon size={18} className="absolute right-1.5 bottom-1.5 text-white drop-shadow" />}
@@ -381,7 +389,11 @@ function Notes({ chatId, post, at }: { chatId: string; post: string | null; at: 
                   <SmileIcon size={20} strokeWidth={1.6} />
                   {n.likeCount > 0 && n.likeCount}
                 </span>
-                <button className="flex items-center gap-1 text-[12px] hover:text-primary" title="ความคิดเห็น" onClick={() => setViewing(n.id)}>
+                <button
+                  className="flex items-center gap-1 text-[12px] hover:text-primary"
+                  title="ความคิดเห็น"
+                  onClick={() => setViewing(n.id)}
+                >
                   <CommentIcon size={21} />
                   {n.commentCount > 0 && n.commentCount}
                 </button>
@@ -409,7 +421,14 @@ function AlbumCover({ chatId, albumId }: { chatId: string; albumId: string }) {
         const p = data?.[i];
         return (
           <div key={i} className="relative overflow-hidden bg-field">
-            {p && <img src={mediaUrl.album(chatId, albumId, p.oid)} decoding="async" className="absolute inset-0 h-full w-full object-cover" alt="" />}
+            {p && (
+              <img
+                src={mediaUrl.album(chatId, albumId, p.oid)}
+                decoding="async"
+                className="absolute inset-0 h-full w-full object-cover"
+                alt=""
+              />
+            )}
             {p?.video && <PlayIcon size={16} className="absolute right-1 bottom-1 text-white drop-shadow" />}
           </div>
         );
@@ -417,6 +436,10 @@ function AlbumCover({ chatId, albumId }: { chatId: string; albumId: string }) {
     </div>
   );
 }
+
+/** Album cards: as many columns as the window has room for, so a wide window
+ *  shows a grid of small covers instead of a few huge ones. */
+const albumGrid = "mx-auto grid max-w-[1200px] grid-cols-[repeat(auto-fill,minmax(clamp(128px,16vw,200px),1fr))] gap-x-3 gap-y-5";
 
 function Albums({ chatId, album, at }: { chatId: string; album: string | null; at: string }) {
   const key = ["albums", chatId];
@@ -477,7 +500,7 @@ function Albums({ chatId, album, at }: { chatId: string; album: string | null; a
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-4">
           {photos.error && <p className="p-3 text-[12.5px] text-badge-red">{errorText(photos.error)}</p>}
           {photos.data?.length === 0 && <Empty title="ยังไม่มีรูปในอัลบั้มนี้" />}
-          <div className="grid grid-cols-3 gap-[2px]">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(clamp(100px,12vw,160px),1fr))] gap-[2px]">
             {/* While the list loads, empty tiles hold the grid's shape. */}
             {photos.isLoading &&
               Array.from({ length: Math.min(open.count || 9, 30) }, (_, i) => <div key={i} className="aspect-square bg-field" />)}
@@ -517,9 +540,9 @@ function Albums({ chatId, album, at }: { chatId: string; album: string | null; a
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       {isLoading && (
-        <div className="px-4 pt-3" aria-label="กำลังโหลดอัลบั้ม">
-          {[0, 1].map((i) => (
-            <div key={i} className="mb-6">
+        <div className={`px-4 pt-3 ${albumGrid}`} aria-label="กำลังโหลดอัลบั้ม">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i}>
               <div className="aspect-square rounded-[6px] bg-field" />
               <div className="mt-2 h-3.5 w-2/5 rounded bg-field" />
               <div className="mt-1.5 h-3 w-10 rounded bg-field" />
@@ -531,47 +554,49 @@ function Albums({ chatId, album, at }: { chatId: string; album: string | null; a
       {data?.length === 0 && <Empty title="ยังไม่มีอัลบั้ม" body="แบ่งปันช่วงเวลาพิเศษของคุณที่อัลบั้ม" />}
       {!!data?.length && (
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-20">
-          {data.map((a) => (
-            <div key={a.id} className="mb-6">
-              <button className="block w-full" onClick={() => setOpen({ id: a.id, title: a.title, count: a.photoCount })}>
-                <AlbumCover chatId={chatId} albumId={a.id} />
-              </button>
-              <div className="mt-2 flex items-center gap-2">
-                <button className="min-w-0 flex-1 text-left" onClick={() => setOpen({ id: a.id, title: a.title, count: a.photoCount })}>
-                  <div className="truncate text-[13.5px] font-semibold">{a.title || "อัลบั้ม"}</div>
-                  <div className="text-[13px] text-secondary">{a.photoCount}</div>
+          <div className={albumGrid}>
+            {data.map((a) => (
+              <div key={a.id}>
+                <button className="block w-full" onClick={() => setOpen({ id: a.id, title: a.title, count: a.photoCount })}>
+                  <AlbumCover chatId={chatId} albumId={a.id} />
                 </button>
-                <Menu.Root>
-                  <Menu.Trigger aria-label="เมนูอัลบั้ม" className="grid h-6 w-6 place-items-center text-secondary hover:text-primary">
-                    <MoreVIcon size={15} />
-                  </Menu.Trigger>
-                  <Menu.Portal>
-                    <Menu.Positioner className="z-50" align="end" sideOffset={2}>
-                      <Menu.Popup className={`${popupClass} min-w-28!`}>
-                        <Menu.Item className={itemClass} onClick={() => setNaming({ id: a.id, title: a.title })}>
-                          แก้ไขชื่อ
-                        </Menu.Item>
-                        <Menu.Item
-                          className={itemClass}
-                          onClick={() =>
-                            setUi({
-                              confirm: {
-                                title: "ต้องการลบอัลบั้มนี้หรือไม่",
-                                action: "ลบ",
-                                run: () => api.deleteAlbum(chatId, a.id).then(refresh),
-                              },
-                            })
-                          }
-                        >
-                          ลบ
-                        </Menu.Item>
-                      </Menu.Popup>
-                    </Menu.Positioner>
-                  </Menu.Portal>
-                </Menu.Root>
+                <div className="mt-2 flex items-center gap-2">
+                  <button className="min-w-0 flex-1 text-left" onClick={() => setOpen({ id: a.id, title: a.title, count: a.photoCount })}>
+                    <div className="truncate text-[13.5px] font-semibold">{a.title || "อัลบั้ม"}</div>
+                    <div className="text-[13px] text-secondary">{a.photoCount}</div>
+                  </button>
+                  <Menu.Root>
+                    <Menu.Trigger aria-label="เมนูอัลบั้ม" className="grid h-6 w-6 place-items-center text-secondary hover:text-primary">
+                      <MoreVIcon size={15} />
+                    </Menu.Trigger>
+                    <Menu.Portal>
+                      <Menu.Positioner className="z-50" align="end" sideOffset={2}>
+                        <Menu.Popup className={`${popupClass} min-w-28!`}>
+                          <Menu.Item className={itemClass} onClick={() => setNaming({ id: a.id, title: a.title })}>
+                            แก้ไขชื่อ
+                          </Menu.Item>
+                          <Menu.Item
+                            className={itemClass}
+                            onClick={() =>
+                              setUi({
+                                confirm: {
+                                  title: "ต้องการลบอัลบั้มนี้หรือไม่",
+                                  action: "ลบ",
+                                  run: () => api.deleteAlbum(chatId, a.id).then(refresh),
+                                },
+                              })
+                            }
+                          >
+                            ลบ
+                          </Menu.Item>
+                        </Menu.Popup>
+                      </Menu.Positioner>
+                    </Menu.Portal>
+                  </Menu.Root>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
       <Fab title="สร้างอัลบั้ม" onClick={() => setNaming({ id: null, title: "" })} />
@@ -617,7 +642,11 @@ export function MediaWindow({ chatId, initial }: { chatId: string; initial: "med
   const title = useChatTitle(chatId);
   const [tab, setTab] = useState(initial);
   useEffect(() => setTab(initial), [initial]);
-  const { data, isLoading, error } = useQuery({ queryKey: ["chat-media", chatId, tab], queryFn: () => api.chatMedia(chatId, tab), staleTime: 0 });
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["chat-media", chatId, tab],
+    queryFn: () => api.chatMedia(chatId, tab),
+    staleTime: 0,
+  });
   const empty = { media: "ไม่มีรูปที่แชร์ในแชทนี้", links: "ไม่มีลิงก์ที่แชร์ในแชทนี้", files: "ไม่มีไฟล์ที่แชร์ในแชทนี้" }[tab];
   const openFile = (id: string, name: string | null) =>
     api
